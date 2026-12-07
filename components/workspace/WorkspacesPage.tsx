@@ -101,9 +101,20 @@ export default function WorkspacesPage({
         </Alert>
 
         <Button
+          disableRipple
           startIcon={<ArrowBackOutlinedIcon />}
           onClick={() => router.push("/workspaces")}
-          sx={{ mt: "1rem", textTransform: "none" }}
+          sx={{
+            mb: "1rem",
+            textTransform: "none",
+            transition: "none",
+            "&:hover": {
+              transform: "none",
+            },
+            "&:active": {
+              transform: "none",
+            },
+          }}
         >
           Back to Workspaces
         </Button>
@@ -124,9 +135,20 @@ export default function WorkspacesPage({
     >
       <Box>
         <Button
+          disableRipple
           startIcon={<ArrowBackOutlinedIcon />}
           onClick={() => router.push("/workspaces")}
-          sx={{ mb: "1rem", textTransform: "none" }}
+          sx={{
+            mb: "1rem",
+            textTransform: "none",
+            transition: "none",
+            "&:hover": {
+              transform: "none",
+            },
+            "&:active": {
+              transform: "none",
+            },
+          }}
         >
           Back to Workspaces
         </Button>

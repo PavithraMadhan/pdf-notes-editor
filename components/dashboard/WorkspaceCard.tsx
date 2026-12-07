@@ -64,16 +64,15 @@ export default function WorkspaceCard({
         position: "relative",
         border: "1px solid",
         borderColor: "divider",
-        transition: "border-color 150ms ease, transform 150ms ease",
         "&:hover": {
           borderColor: "#B9C2CD",
-          transform: "translateY(-2px)",
         },
       }}
     >
       <CardActionArea
         component={Link}
         href={`/workspaces/${workspace.id}`}
+        disableRipple
         sx={{
           height: "100%",
           alignItems: "stretch",
