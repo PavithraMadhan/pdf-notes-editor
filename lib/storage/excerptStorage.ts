@@ -37,3 +37,12 @@ export async function deleteExcerpt(
 ): Promise<void> {
   await db.excerpts.delete(excerptId);
 }
+
+export async function updateExcerpt(
+  excerptId: string,
+  selectedText: string
+): Promise<void> {
+  await db.excerpts.update(excerptId, {
+    selectedText,
+  });
+}

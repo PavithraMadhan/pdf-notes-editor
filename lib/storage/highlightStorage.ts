@@ -101,7 +101,7 @@ export async function getHighlightById(
 
 export async function updateHighlight(
   highlightId: string,
-  updates: Partial<Pick<Highlight, "note" | "color">>
+  updates: Partial<Pick<Highlight, "selectedText" | "note" | "color">>
 ): Promise<void> {
   const highlight = await db.highlights.get(highlightId);
 
@@ -116,7 +116,17 @@ export async function updateHighlight(
     throw new Error("Invalid highlight colour.");
   }
 
+  if (
+    updates.selectedText !== undefined &&
+    !updates.selectedText.trim()
+  ) {
+    throw new Error("Highlighted text cannot be empty.");
+  }
+
   await db.highlights.update(highlightId, {
+    ...(updates.selectedText !== undefined
+      ? { selectedText: updates.selectedText.trim() }
+      : {}),
     ...(updates.note !== undefined ? { note: updates.note.trim() } : {}),
     ...(updates.color !== undefined ? { color: updates.color } : {}),
   });
@@ -133,3 +143,4 @@ export async function deleteHighlight(
 
   await db.highlights.delete(highlightId);
 }
+

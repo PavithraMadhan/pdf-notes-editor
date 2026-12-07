@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -27,6 +26,10 @@ interface NotesPanelProps {
 export default function NotesPanel({
   documentId,
 }: NotesPanelProps) {
+  const [newNoteTitle, setNewNoteTitle] = useState("");
+  const [newNoteContent, setNewNoteContent] = useState("");
+  const [isCreatingNote, setIsCreatingNote] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
   const [workspaceId, setWorkspaceId] = useState("");
   const [documentLoading, setDocumentLoading] = useState(true);
 
@@ -75,11 +78,27 @@ export default function NotesPanel({
     (note) => note.documentId === documentId
   );
 
-  const handleCreateNote = async () => {
+  const handleCreateNote = () => {
+    setNewNoteTitle("");
+    setNewNoteContent("");
+    setSaveSuccess(false);
+    setIsCreatingNote(true);
+  };
+
+  const handleSaveNote = async () => {
     try {
-      await create("Untitled note", "", documentId);
+      await create(
+        newNoteTitle.trim() || "Untitled note",
+        newNoteContent.trim(),
+        documentId
+      );
+
+      setNewNoteTitle("");
+      setNewNoteContent("");
+      setIsCreatingNote(false);
+      setSaveSuccess(true);
     } catch (err) {
-      console.error("Failed to create note:", err);
+      console.error("Failed to save note:", err);
     }
   };
 
@@ -281,6 +300,76 @@ export default function NotesPanel({
           ))
         )}
       </Box>
+
+      {/* New note editor */}
+      {isCreatingNote && (
+        <Paper
+          variant="outlined"
+          sx={{
+            p: "1rem",
+            mb: "1rem",
+            borderRadius: "0.625rem",
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.75rem",
+          }}
+        >
+          <TextField
+            fullWidth
+            size="small"
+            label="Note title"
+            placeholder="Give your note a title"
+            value={newNoteTitle}
+            onChange={(event) => setNewNoteTitle(event.target.value)}
+          />
+
+          <TextField
+            fullWidth
+            multiline
+            minRows={4}
+            label="Note content"
+            placeholder="Write your thoughts here..."
+            value={newNoteContent}
+            onChange={(event) => setNewNoteContent(event.target.value)}
+          />
+
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "flex-end",
+              gap: "0.75rem",
+              mt: "0.5rem",
+            }}
+          >
+            <Button
+              size="small"
+              color="inherit"
+              onClick={() => setIsCreatingNote(false)}
+            >
+              Cancel
+            </Button>
+
+            <Button
+              size="small"
+              variant="contained"
+              onClick={handleSaveNote}
+              disabled={!newNoteTitle.trim() && !newNoteContent.trim()}
+            >
+              Save Note
+            </Button>
+          </Box>
+        </Paper>
+      )}
+
+      {saveSuccess && (
+        <Alert
+          severity="success"
+          onClose={() => setSaveSuccess(false)}
+          sx={{ mb: "1rem" }}
+        >
+          Note saved successfully.
+        </Alert>
+      )}
     </Paper>
   );
 }

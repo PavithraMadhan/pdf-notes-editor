@@ -71,8 +71,18 @@ export interface Excerpt {
 export interface CanvasItem {
   id: string;
   workspaceId: string;
-  type: "note" | "document" | "highlight";
+  type: "note" | "document" | "highlight" | "excerpt" | "imageSnippet";
   referenceId: string;
+  positionX: number;
+  positionY: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CanvasText {
+  id: string;
+  workspaceId: string;
+  content: string;
   positionX: number;
   positionY: number;
   createdAt: string;
@@ -105,6 +115,7 @@ class ResearchDatabase extends Dexie {
   highlights!: EntityTable<Highlight, "id">;
   excerpts!: EntityTable<Excerpt, "id">;
   canvasItems!: EntityTable<CanvasItem, "id">;
+  canvasTexts!: EntityTable<CanvasText, "id">;
   canvasConnections!: EntityTable<CanvasConnection, "id">;
   imageSnippets!: EntityTable<ImageSnippet, "id">;
 
@@ -132,6 +143,10 @@ class ResearchDatabase extends Dexie {
     this.version(3).stores({
       imageSnippets:
         "id, workspaceId, documentId, pageNumber, [documentId+pageNumber]",
+    });
+
+    this.version(4).stores({
+      canvasTexts: "id, workspaceId, createdAt, updatedAt",
     });
   }
 }

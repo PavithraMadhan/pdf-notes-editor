@@ -2,6 +2,7 @@
 import {
   db,
   type CanvasItem,
+  type CanvasText,
   type CanvasConnection,
 } from "@/lib/db";
 import { generateId } from "@/lib/utils/idUtils";
@@ -33,6 +34,18 @@ async function validateReference(
       belongsToWorkspace = highlight?.workspaceId === workspaceId;
       break;
     }
+
+    case "excerpt": {
+      const excerpt = await db.excerpts.get(referenceId);
+      belongsToWorkspace = excerpt?.workspaceId === workspaceId;
+      break;
+    }
+
+    case "imageSnippet": {
+      const imageSnippet = await db.imageSnippets.get(referenceId);
+      belongsToWorkspace = imageSnippet?.workspaceId === workspaceId;
+      break;
+    }
   }
 
   if (!belongsToWorkspace) {
@@ -40,12 +53,13 @@ async function validateReference(
   }
 }
 
-export async function addCanvasItem(
+async function createCanvasItem(
   workspaceId: string,
   type: CanvasItemType,
   referenceId: string,
-  positionX: number = 0,
-  positionY: number = 0
+  positionX: number,
+  positionY: number,
+  allowDuplicate: boolean
 ): Promise<CanvasItem> {
   if (!Number.isFinite(positionX) || !Number.isFinite(positionY)) {
     throw new Error("Invalid canvas position.");
@@ -59,14 +73,32 @@ export async function addCanvasItem(
 
   await validateReference(workspaceId, type, referenceId);
 
-  const existingItem = await db.canvasItems
-    .where("[workspaceId+type+referenceId]")
-    .equals([workspaceId, type, referenceId])
-    .first();
+  if (!allowDuplicate) {
+    const existingItem = await db.canvasItems
+      .where("[workspaceId+type+referenceId]")
+      .equals([workspaceId, type, referenceId])
+      .first();
 
-  if (existingItem) {
-    throw new Error("This item is already on the canvas.");
+    if (existingItem) {
+      throw new Error("This item is already on the canvas.");
+    }
   }
+
+  const [itemCount, textCount] = await Promise.all([
+    db.canvasItems.where("workspaceId").equals(workspaceId).count(),
+    db.canvasTexts.where("workspaceId").equals(workspaceId).count(),
+  ]);
+
+  const totalCount = itemCount + textCount;
+  const useDefaultPosition = positionX === 0 && positionY === 0;
+
+  const initialX = useDefaultPosition
+    ? 24 + (totalCount % 3) * 320
+    : positionX;
+
+  const initialY = useDefaultPosition
+    ? 24 + Math.floor(totalCount / 3) * 300
+    : positionY;
 
   const now = new Date().toISOString();
 
@@ -75,8 +107,8 @@ export async function addCanvasItem(
     workspaceId,
     type,
     referenceId,
-    positionX,
-    positionY,
+    positionX: initialX,
+    positionY: initialY,
     createdAt: now,
     updatedAt: now,
   };
@@ -84,6 +116,38 @@ export async function addCanvasItem(
   await db.canvasItems.add(item);
 
   return item;
+}
+
+export async function addCanvasItem(
+  workspaceId: string,
+  type: CanvasItemType,
+  referenceId: string,
+  positionX: number = 0,
+  positionY: number = 0
+): Promise<CanvasItem> {
+  return createCanvasItem(
+    workspaceId,
+    type,
+    referenceId,
+    positionX,
+    positionY,
+    false
+  );
+}
+
+export async function duplicateCanvasItem(
+  workspaceId: string,
+  type: CanvasItemType,
+  referenceId: string
+): Promise<CanvasItem> {
+  return createCanvasItem(
+    workspaceId,
+    type,
+    referenceId,
+    0,
+    0,
+    true
+  );
 }
 
 export async function getCanvasItems(
@@ -149,6 +213,128 @@ export async function removeCanvasItem(itemId: string): Promise<void> {
   );
 }
 
+// Canvas text storage
+
+export async function createCanvasText(
+  workspaceId: string,
+  content: string,
+  positionX: number = 24,
+  positionY: number = 24
+): Promise<CanvasText> {
+  const trimmedContent = content.trim();
+
+  if (!trimmedContent) {
+    throw new Error("Canvas text cannot be empty.");
+  }
+
+  if (!Number.isFinite(positionX) || !Number.isFinite(positionY)) {
+    throw new Error("Invalid canvas position.");
+  }
+
+  const workspace = await db.workspaces.get(workspaceId);
+
+  if (!workspace) {
+    throw new Error("Workspace not found.");
+  }
+
+  const now = new Date().toISOString();
+
+  const canvasText: CanvasText = {
+    id: generateId(),
+    workspaceId,
+    content: trimmedContent,
+    positionX,
+    positionY,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  await db.canvasTexts.add(canvasText);
+
+  return canvasText;
+}
+
+export async function getCanvasTexts(
+  workspaceId: string
+): Promise<CanvasText[]> {
+  return db.canvasTexts
+    .where("workspaceId")
+    .equals(workspaceId)
+    .toArray();
+}
+
+export async function updateCanvasText(
+  textId: string,
+  content: string
+): Promise<void> {
+  const trimmedContent = content.trim();
+
+  if (!trimmedContent) {
+    throw new Error("Canvas text cannot be empty.");
+  }
+
+  const canvasText = await db.canvasTexts.get(textId);
+
+  if (!canvasText) {
+    throw new Error("Canvas text not found.");
+  }
+
+  await db.canvasTexts.update(textId, {
+    content: trimmedContent,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function updateCanvasTextPosition(
+  textId: string,
+  positionX: number,
+  positionY: number
+): Promise<void> {
+  if (!Number.isFinite(positionX) || !Number.isFinite(positionY)) {
+    throw new Error("Invalid canvas position.");
+  }
+
+  const canvasText = await db.canvasTexts.get(textId);
+
+  if (!canvasText) {
+    throw new Error("Canvas text not found.");
+  }
+
+  await db.canvasTexts.update(textId, {
+    positionX,
+    positionY,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function deleteCanvasText(textId: string): Promise<void> {
+  await db.transaction(
+    "rw",
+    [db.canvasTexts, db.canvasConnections],
+    async () => {
+      const canvasText = await db.canvasTexts.get(textId);
+
+      if (!canvasText) {
+        throw new Error("Canvas text not found.");
+      }
+
+      await db.canvasConnections
+        .where("sourceId")
+        .equals(textId)
+        .delete();
+
+      await db.canvasConnections
+        .where("targetId")
+        .equals(textId)
+        .delete();
+
+      await db.canvasTexts.delete(textId);
+    }
+  );
+}
+
+// Canvas connections
+
 export async function createCanvasConnection(
   workspaceId: string,
   sourceId: string,
@@ -158,16 +344,30 @@ export async function createCanvasConnection(
     throw new Error("An item cannot be connected to itself.");
   }
 
-  const source = await db.canvasItems.get(sourceId);
-  const target = await db.canvasItems.get(targetId);
+  const [sourceItem, targetItem, sourceText, targetText] =
+    await Promise.all([
+      db.canvasItems.get(sourceId),
+      db.canvasItems.get(targetId),
+      db.canvasTexts.get(sourceId),
+      db.canvasTexts.get(targetId),
+    ]);
 
-  if (
-    !source ||
-    !target ||
-    source.workspaceId !== workspaceId ||
-    target.workspaceId !== workspaceId
-  ) {
-    throw new Error("Both canvas items must belong to this workspace.");
+  const source =
+    sourceItem?.workspaceId === workspaceId
+      ? sourceItem
+      : sourceText?.workspaceId === workspaceId
+        ? sourceText
+        : undefined;
+
+  const target =
+    targetItem?.workspaceId === workspaceId
+      ? targetItem
+      : targetText?.workspaceId === workspaceId
+        ? targetText
+        : undefined;
+
+  if (!source || !target) {
+    throw new Error("Both endpoints must belong to this workspace.");
   }
 
   const existingConnection = await db.canvasConnections

@@ -11,13 +11,32 @@ import {
   updateWorkspace,
 } from "@/lib/storage/workspaceStorage";
 
+import { db } from "@/lib/db";
 import type { Workspace } from "@/lib/db";
+
+async function getWorkspacesWithDocumentCounts() {
+  const workspaces = await getAllWorkspaces();
+
+  return Promise.all(
+    workspaces.map(async (workspace) => {
+      const documentCount = await db.documents
+        .where("workspaceId")
+        .equals(workspace.id)
+        .count();
+
+      return {
+        ...workspace,
+        documentCount,
+      };
+    })
+  );
+}
 
 export function useWorkspaces() {
   const [error, setError] = useState<string | null>(null);
 
   const workspaces = useLiveQuery(
-    () => getAllWorkspaces(),
+    () => getWorkspacesWithDocumentCounts(),
     [],
     undefined
   );
@@ -81,7 +100,7 @@ export function useWorkspaces() {
   const refresh = useCallback(async () => {
     try {
       setError(null);
-      return await getAllWorkspaces();
+      return await getWorkspacesWithDocumentCounts();
     } catch (err) {
       const message =
         err instanceof Error

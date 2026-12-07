@@ -9,6 +9,7 @@ import RecentDocuments from "@/components/dashboard/RecentDocuments";
 
 import { recentDocuments } from "@/data/mockData";
 import { useWorkspaces } from "@/hooks/useWorkspaces";
+import { useState } from "react";
 
 export default function DashboardPage() {
   const {
@@ -16,7 +17,18 @@ export default function DashboardPage() {
     loading,
     error,
     create,
+    remove,
   } = useWorkspaces();
+
+  const [workspaceToDelete, setWorkspaceToDelete] =
+    useState<string | null>(null);
+
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleDeleteWorkspace = (workspaceId: string) => {
+    setDeleteError(null);
+    setWorkspaceToDelete(workspaceId);
+  };
 
   const handleCreateWorkspace = async (
     name: string,
@@ -80,6 +92,7 @@ export default function DashboardPage() {
               <WorkspaceCard
                 key={workspace.id}
                 workspace={workspace}
+                onDelete={handleDeleteWorkspace}
               />
             ))}
           </Box>

@@ -1,13 +1,17 @@
 
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import Link from "next/link";
 
 import {
   Box,
   Card,
   CardActionArea,
   CardContent,
+  IconButton,
+  Menu,
+  MenuItem,
   Typography,
 } from "@mui/material";
 
@@ -27,21 +31,37 @@ type WorkspaceCardData = Pick<
 
 interface WorkspaceCardProps {
   workspace: WorkspaceCardData;
+  onDelete: (workspaceId: string) => void;
 }
 
 export default function WorkspaceCard({
   workspace,
+  onDelete,
 }: WorkspaceCardProps) {
-  const router = useRouter();
+  const [menuAnchor, setMenuAnchor] =
+    useState<HTMLElement | null>(null);
 
-  const handleOpenWorkspace = () => {
-    router.push(`/workspaces/${workspace.id}`);
+  const handleMenuOpen = (
+    event: React.MouseEvent<HTMLElement>
+  ) => {
+    event.stopPropagation();
+    setMenuAnchor(event.currentTarget);
+  };
+
+  const handleMenuClose = () => {
+    setMenuAnchor(null);
+  };
+
+  const handleDelete = () => {
+    handleMenuClose();
+    onDelete(workspace.id);
   };
 
   return (
     <Card
       sx={{
         height: "100%",
+        position: "relative",
         border: "1px solid",
         borderColor: "divider",
         transition: "border-color 150ms ease, transform 150ms ease",
@@ -52,7 +72,8 @@ export default function WorkspaceCard({
       }}
     >
       <CardActionArea
-        onClick={handleOpenWorkspace}
+        component={Link}
+        href={`/workspaces/${workspace.id}`}
         sx={{
           height: "100%",
           alignItems: "stretch",
@@ -86,12 +107,6 @@ export default function WorkspaceCard({
             >
               <FolderOutlinedIcon />
             </Box>
-
-            <MoreHorizIcon
-              sx={{
-                color: "text.secondary",
-              }}
-            />
           </Box>
 
           <Typography
@@ -157,6 +172,49 @@ export default function WorkspaceCard({
           </Box>
         </CardContent>
       </CardActionArea>
+
+      <IconButton
+        aria-label="Workspace options"
+        onClick={handleMenuOpen}
+        size="small"
+        sx={{
+          position: "absolute",
+          top: "1rem",
+          right: "0.75rem",
+          zIndex: 2,
+          color: "text.secondary",
+          bgcolor: "background.paper",
+          "&:hover": {
+            bgcolor: "action.hover",
+          },
+        }}
+      >
+        <MoreHorizIcon />
+      </IconButton>
+
+      <Menu
+        anchorEl={menuAnchor}
+        open={Boolean(menuAnchor)}
+        onClose={handleMenuClose}
+        anchorOrigin={{
+          vertical: "bottom",
+          horizontal: "right",
+        }}
+        transformOrigin={{
+          vertical: "top",
+          horizontal: "right",
+        }}
+      >
+        <MenuItem
+          onClick={handleDelete}
+          sx={{
+            color: "error.main",
+            fontSize: "0.875rem",
+          }}
+        >
+          Delete workspace
+        </MenuItem>
+      </Menu>
     </Card>
   );
 }

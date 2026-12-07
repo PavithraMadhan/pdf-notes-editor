@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useRouter } from "next/navigation";
+import ResearchCollections from "@/components/workspace/ResearchCollections";
 
 import {
   Alert,
@@ -20,21 +21,62 @@ import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 
 import { getWorkspaceById } from "@/lib/storage/workspaceStorage";
 import WorkspaceDocuments from "@/components/workspace/WorkspaceDocuments";
+import ResearchCanvas from "@/components/workspace/ResearchCanvas";
 
 interface WorkspacePageProps {
   workspaceId: string;
 }
 
+const getTabStorageKey = (workspaceId: string) =>
+  `workspace-${workspaceId}-active-tab`;
+
+const getSavedTab = (workspaceId: string): number => {
+  if (typeof window === "undefined") return 0;
+
+  try {
+    const savedTab = localStorage.getItem(
+      getTabStorageKey(workspaceId)
+    );
+
+    const parsedTab = savedTab === null ? 0 : Number(savedTab);
+
+    return Number.isInteger(parsedTab) && parsedTab >= 0 && parsedTab <= 2
+      ? parsedTab
+      : 0;
+  } catch {
+    return 0;
+  }
+};
+
 export default function WorkspacesPage({
   workspaceId,
 }: WorkspacePageProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState(0);
+
+  const [activeTab, setActiveTab] = useState(() =>
+    getSavedTab(workspaceId)
+  );
 
   const workspace = useLiveQuery(
     () => getWorkspaceById(workspaceId),
     [workspaceId]
   );
+
+  const handleTabChange = (
+    _: React.SyntheticEvent,
+    newValue: number
+  ) => {
+    setActiveTab(newValue);
+
+    try {
+      localStorage.setItem(
+        getTabStorageKey(workspaceId),
+        String(newValue)
+      );
+    } catch {
+      // Tab navigation still works if storage is unavailable.
+    }
+  };
 
   if (workspace === undefined) {
     return (
@@ -106,7 +148,7 @@ export default function WorkspacesPage({
       <Paper sx={{ width: "100%", overflowX: "auto" }}>
         <Tabs
           value={activeTab}
-          onChange={(_, newValue) => setActiveTab(newValue)}
+          onChange={handleTabChange}
           variant="scrollable"
           scrollButtons="auto"
         >
@@ -121,26 +163,11 @@ export default function WorkspacesPage({
       )}
 
       {activeTab === 1 && (
-        <Box sx={{ p: "1rem 0" }}>
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>
-            Research Collections
-          </Typography>
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            Your collected excerpts, highlights, notes, and image snippets
-            from all documents in this workspace will appear here.
-          </Typography>
-        </Box>
+        <ResearchCollections workspaceId={workspace.id} />
       )}
 
       {activeTab === 2 && (
-        <Box sx={{ p: "1rem 0" }}>
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>
-            Research Canvas
-          </Typography>
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            Arrange your collected research and connect related ideas here.
-          </Typography>
-        </Box>
+        <ResearchCanvas workspaceId={workspace.id} />
       )}
     </Box>
   );
