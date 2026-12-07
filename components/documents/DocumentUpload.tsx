@@ -41,6 +41,7 @@ export default function DocumentUpload({
     try {
       setError(null);
       setUploading(true);
+      console.log("Upload workspace ID:", workspaceId);
 
       const document = await upload(file, folderId);
 

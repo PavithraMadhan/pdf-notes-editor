@@ -1,37 +1,32 @@
 
 "use client";
 
-import { useState } from "react";
 import { Box, Typography } from "@mui/material";
 
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
-import WorkspaceCard from "../components/dashboard/WorkspaceCard";
-import RecentDocuments from "../components/dashboard/RecentDocuments";
+import WorkspaceCard from "@/components/dashboard/WorkspaceCard";
+import RecentDocuments from "@/components/dashboard/RecentDocuments";
 
-import {
-  workspaces as initialWorkspaces,
-  recentDocuments,
-} from "../data/mockData";
-
-import type { Workspace } from "../types";
+import { recentDocuments } from "@/data/mockData";
+import { useWorkspaces } from "@/hooks/useWorkspaces";
 
 export default function DashboardPage() {
-  const [workspaces, setWorkspaces] = useState(initialWorkspaces);
+  const {
+    workspaces,
+    loading,
+    error,
+    create,
+  } = useWorkspaces();
 
-  const handleCreateWorkspace = (
+  const handleCreateWorkspace = async (
     name: string,
     description: string
   ) => {
-    const newWorkspace: Workspace = {
-      id: crypto.randomUUID(),
-      name,
-      description,
-      documentCount: 0,
-      updatedAt: "Created just now",
-      color: "#E6EAF0",
-    };
-
-    setWorkspaces((current) => [newWorkspace, ...current]);
+    try {
+      await create(name, description);
+    } catch (err) {
+      console.error("Failed to create workspace:", err);
+    }
   };
 
   return (
@@ -55,31 +50,40 @@ export default function DashboardPage() {
       />
 
       <Box sx={{ mb: "2rem" }}>
-        <Typography
-          variant="h6"
-          sx={{ mb: "1rem" }}
-        >
+        <Typography variant="h6" sx={{ mb: "1rem" }}>
           Your workspaces
         </Typography>
 
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "1fr",
-              sm: "repeat(2, minmax(0, 1fr))",
-              lg: "repeat(3, minmax(0, 1fr))",
-            },
-            gap: "1rem",
-          }}
-        >
-          {workspaces.map((workspace) => (
-            <WorkspaceCard
-              key={workspace.id}
-              workspace={workspace}
-            />
-          ))}
-        </Box>
+        {error && (
+          <Typography color="error" sx={{ mb: "1rem" }}>
+            {error}
+          </Typography>
+        )}
+
+        {loading ? (
+          <Typography color="text.secondary">
+            Loading workspaces...
+          </Typography>
+        ) : (
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, minmax(0, 1fr))",
+                lg: "repeat(3, minmax(0, 1fr))",
+              },
+              gap: "1rem",
+            }}
+          >
+            {workspaces.map((workspace) => (
+              <WorkspaceCard
+                key={workspace.id}
+                workspace={workspace}
+              />
+            ))}
+          </Box>
+        )}
       </Box>
 
       <RecentDocuments documents={recentDocuments} />

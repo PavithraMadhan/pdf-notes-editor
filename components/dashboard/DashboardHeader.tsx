@@ -14,7 +14,10 @@ import {
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 
 interface DashboardHeaderProps {
-  onCreateWorkspace: (name: string, description: string) => void;
+  onCreateWorkspace: (
+    name: string,
+    description: string
+  ) => void | Promise<void>;
 }
 
 export default function DashboardHeader({
@@ -24,10 +27,11 @@ export default function DashboardHeader({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     if (!name.trim()) return;
 
-    onCreateWorkspace(name.trim(), description.trim());
+    await onCreateWorkspace(name.trim(), description.trim());
+
     setName("");
     setDescription("");
     setOpen(false);

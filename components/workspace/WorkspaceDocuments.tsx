@@ -20,6 +20,7 @@ export default function WorkspaceDocuments({
         flexDirection: "column",
         gap: "1.5rem",
         width: "100%",
+        boxSizing: "border-box",
       }}
     >
       <Box

@@ -40,6 +40,13 @@ export interface Note {
   updatedAt: string;
 }
 
+export interface HighlightRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface Highlight {
   id: string;
   workspaceId: string;
@@ -48,6 +55,16 @@ export interface Highlight {
   selectedText: string;
   note: string;
   color: string;
+  position?: HighlightRect[];
+  createdAt: string;
+}
+
+export interface Excerpt {
+  id: string;
+  workspaceId: string;
+  documentId: string;
+  pageNumber: number;
+  selectedText: string;
   createdAt: string;
 }
 
@@ -70,14 +87,26 @@ export interface CanvasConnection {
   createdAt: string;
 }
 
+export interface ImageSnippet {
+  id: string;
+  workspaceId: string;
+  documentId: string;
+  documentName: string;
+  pageNumber: number;
+  image: Blob;
+  createdAt: string;
+}
+
 class ResearchDatabase extends Dexie {
   workspaces!: EntityTable<Workspace, "id">;
   folders!: EntityTable<Folder, "id">;
   documents!: EntityTable<Document, "id">;
   notes!: EntityTable<Note, "id">;
   highlights!: EntityTable<Highlight, "id">;
+  excerpts!: EntityTable<Excerpt, "id">;
   canvasItems!: EntityTable<CanvasItem, "id">;
   canvasConnections!: EntityTable<CanvasConnection, "id">;
+  imageSnippets!: EntityTable<ImageSnippet, "id">;
 
   constructor() {
     super("ResearchSpaceDB");
@@ -87,9 +116,22 @@ class ResearchDatabase extends Dexie {
       folders: "id, workspaceId, parentFolderId, name",
       documents: "id, workspaceId, folderId, name, createdAt",
       notes: "id, workspaceId, documentId, updatedAt",
-      highlights: "id, workspaceId, documentId, pageNumber, [documentId+pageNumber]",
-      canvasItems: "id, workspaceId, type, referenceId, [workspaceId+type+referenceId]",
-      canvasConnections: "id, workspaceId, sourceId, targetId, [sourceId+targetId]",
+      highlights:
+        "id, workspaceId, documentId, pageNumber, [documentId+pageNumber]",
+      canvasItems:
+        "id, workspaceId, type, referenceId, [workspaceId+type+referenceId]",
+      canvasConnections:
+        "id, workspaceId, sourceId, targetId, [sourceId+targetId]",
+    });
+
+    this.version(2).stores({
+      excerpts:
+        "id, workspaceId, documentId, pageNumber, [documentId+pageNumber]",
+    });
+
+    this.version(3).stores({
+      imageSnippets:
+        "id, workspaceId, documentId, pageNumber, [documentId+pageNumber]",
     });
   }
 }

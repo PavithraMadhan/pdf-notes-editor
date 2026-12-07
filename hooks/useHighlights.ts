@@ -15,7 +15,7 @@ import {
   HIGHLIGHT_COLORS,
 } from "@/lib/storage/highlightStorage";
 
-import type { Highlight } from "@/lib/db";
+import type { Highlight, HighlightRect } from "@/lib/db";
 
 export function useHighlights(workspaceId: string) {
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +34,8 @@ export function useHighlights(workspaceId: string) {
       pageNumber: number,
       selectedText: string,
       color: string = HIGHLIGHT_COLORS[0],
-      note: string = ""
+      note: string = "",
+      position?: HighlightRect[]
     ) => {
       try {
         setError(null);
@@ -45,7 +46,8 @@ export function useHighlights(workspaceId: string) {
           pageNumber,
           selectedText,
           color,
-          note
+          note,
+          position
         );
       } catch (err) {
         const message =

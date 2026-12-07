@@ -1,11 +1,12 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type {
-  PDFDocumentProxy,
-  PDFPageProxy,
+import {
+  TextLayer,
+  type PDFDocumentProxy,
+  type PDFPageProxy,
 } from "pdfjs-dist";
+import styles from "./PdfPage.module.css";
 
 interface PdfPageProps {
   pdf: PDFDocumentProxy;
@@ -19,6 +20,7 @@ export default function PdfPage({
   scale = 1,
 }: PdfPageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const textLayerRef = useRef<HTMLDivElement>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,18 +31,17 @@ export default function PdfPage({
     let renderTask:
       ReturnType<PDFPageProxy["render"]> | undefined;
 
+    let textLayer: TextLayer | undefined;
+
     async function renderPage() {
       try {
         setLoading(true);
         setError(null);
 
-        const page = await pdf.getPage(pageNumber);
-
-        if (cancelled) return;
-
         const canvas = canvasRef.current;
+        const textLayerDiv = textLayerRef.current;
 
-        if (!canvas) return;
+        if (!canvas || !textLayerDiv) return;
 
         const context = canvas.getContext("2d");
 
@@ -48,15 +49,34 @@ export default function PdfPage({
           throw new Error("Unable to initialize PDF canvas.");
         }
 
-        const viewport = page.getViewport({ scale });
+        const page = await pdf.getPage(pageNumber);
 
+        if (cancelled) return;
+
+        const viewport = page.getViewport({ scale });
+        textLayerDiv.style.width = `${viewport.width}px`;
+textLayerDiv.style.height = `${viewport.height}px`;
+
+textLayerDiv.style.setProperty(
+  "--total-scale-factor",
+  String(scale)
+);
+
+textLayerDiv.style.setProperty(
+  "--scale-factor",
+  String(scale)
+);
         const pixelRatio = window.devicePixelRatio || 1;
 
+        const width = Math.floor(viewport.width);
+        const height = Math.floor(viewport.height);
+
+        // Configure canvas dimensions.
         canvas.width = Math.floor(viewport.width * pixelRatio);
         canvas.height = Math.floor(viewport.height * pixelRatio);
 
-        canvas.style.width = `${viewport.width}px`;
-        canvas.style.height = `${viewport.height}px`;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
 
         context.setTransform(
           pixelRatio,
@@ -67,13 +87,38 @@ export default function PdfPage({
           0
         );
 
+        // Configure the text layer to match the canvas viewport.
+        textLayerDiv.replaceChildren();
+        textLayerDiv.style.width = `${width}px`;
+        textLayerDiv.style.height = `${height}px`;
+        textLayerDiv.style.setProperty(
+          "--total-scale-factor",
+          String(scale)
+        );
+
+        // Render the PDF canvas.
         renderTask = page.render({
           canvas,
           canvasContext: context,
           viewport,
         });
 
-        await renderTask.promise;
+        // Retrieve selectable text.
+        const textContent = await page.getTextContent();
+
+        if (cancelled) return;
+
+        // Render selectable text over the canvas.
+        textLayer = new TextLayer({
+          textContentSource: textContent,
+          container: textLayerDiv,
+          viewport,
+        });
+
+        await Promise.all([
+          renderTask.promise,
+          textLayer.render(),
+        ]);
 
         if (!cancelled) {
           setLoading(false);
@@ -95,7 +140,9 @@ export default function PdfPage({
 
     return () => {
       cancelled = true;
+
       renderTask?.cancel();
+      textLayer?.cancel();
     };
   }, [pdf, pageNumber, scale]);
 
@@ -108,22 +155,37 @@ export default function PdfPage({
         minHeight: "10rem",
       }}
     >
-      {loading && (
-        <p>Loading page...</p>
-      )}
+      {loading && <p>Loading page...</p>}
 
       {error && (
         <p role="alert">{error}</p>
       )}
 
-      <canvas
-        ref={canvasRef}
+      <div
         style={{
-          display: error ? "none" : "block",
-          maxWidth: "100%",
-          height: "auto",
+          position: "relative",
+          display: "inline-block",
+          width: "fit-content",
+          height: "fit-content",
         }}
-      />
+      >
+        <canvas
+          ref={canvasRef}
+          style={{
+            display: error ? "none" : "block",
+            maxWidth: "100%",
+            height: "auto",
+          }}
+        />
+
+        <div
+          ref={textLayerRef}
+          className={styles.textLayer}
+          style={{
+            display: error ? "none" : "block",
+          }}
+        />
+      </div>
     </div>
   );
 }

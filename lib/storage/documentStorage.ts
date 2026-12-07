@@ -19,6 +19,9 @@ export async function uploadDocument(
 ): Promise<Document> {
   validatePdf(file);
 
+  console.log("Checking workspace ID:", workspaceId);
+  console.log("Stored workspaces:", await db.workspaces.toArray());
+
   const workspace = await db.workspaces.get(workspaceId);
 
   if (!workspace) {

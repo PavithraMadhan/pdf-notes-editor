@@ -1,5 +1,4 @@
-
-import { db, type Highlight } from "@/lib/db";
+import { db, type Highlight, type HighlightRect } from "@/lib/db";
 import { generateId } from "@/lib/utils/idUtils";
 
 export const HIGHLIGHT_COLORS = [
@@ -16,7 +15,8 @@ export async function createHighlight(
   pageNumber: number,
   selectedText: string,
   color: string = HIGHLIGHT_COLORS[0],
-  note: string = ""
+  note: string = "",
+  position?: HighlightRect[]
 ): Promise<Highlight> {
   const trimmedText = selectedText.trim();
 
@@ -56,6 +56,7 @@ export async function createHighlight(
     selectedText: trimmedText,
     note: note.trim(),
     color,
+    ...(position?.length ? { position } : {}),
     createdAt: new Date().toISOString(),
   };
 

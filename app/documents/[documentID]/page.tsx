@@ -1,18 +1,23 @@
 
+import { Suspense } from "react";
 import DocumentWorkspace from "@/components/workspace/DocumentWorkspace";
 
 interface DocumentPageProps {
   params: Promise<{
-    documentId: string;
+    documentID: string;
   }>;
 }
 
-export default async function DocumentPage({
-  params,
-}: DocumentPageProps) {
-  const { documentId } = await params;
+async function DocumentContent({ params }: DocumentPageProps) {
+  const { documentID } = await params;
 
+  return <DocumentWorkspace documentId={documentID} />;
+}
+
+export default function DocumentPage({ params }: DocumentPageProps) {
   return (
-    <DocumentWorkspace documentId={documentId} />
+    <Suspense fallback={<div>Loading document...</div>}>
+      <DocumentContent params={params} />
+    </Suspense>
   );
 }
